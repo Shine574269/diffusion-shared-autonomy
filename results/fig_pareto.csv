@@ -1,0 +1,61 @@
+setting,mode,gamma,n,success,score,dev,gamma_eff
+Bias 80 px,adaptive,0.5,200,0.84,0.92,19.34,0.006
+Bias 80 px,adaptive,1.0,200,0.835,0.921,20.279,0.019
+Bias 80 px,adaptive,2.0,200,0.89,0.918,21.175,0.048
+Bias 80 px,blend,0.25,100,0.0,0.115,55.093,
+Bias 80 px,blend,0.5,100,0.0,0.201,41.78,
+Bias 80 px,blend,0.75,100,0.03,0.42,28.026,
+Bias 80 px,copilot,1.0,200,0.92,0.93,25.957,
+Bias 80 px,diffusion,0.02,100,0.0,0.322,30.63,0.02
+Bias 80 px,diffusion,0.05,100,0.13,0.654,26.693,0.05
+Bias 80 px,diffusion,0.1,100,0.72,0.879,23.489,0.1
+Bias 80 px,diffusion,0.2,100,0.88,0.935,23.053,0.2
+Bias 80 px,lowpass,0.2,100,0.0,0.079,69.705,
+Bias 80 px,lowpass,0.4,100,0.0,0.085,71.385,
+Bias 80 px,lowpass,0.6,100,0.0,0.098,71.894,
+Bias 80 px,operator,0.0,200,0.0,0.1,72.021,
+Latency 8 steps,adaptive,0.5,200,0.495,0.823,34.916,0.011
+Latency 8 steps,adaptive,1.0,200,0.69,0.887,38.983,0.032
+Latency 8 steps,adaptive,2.0,200,0.81,0.921,45.148,0.08
+Latency 8 steps,blend,0.25,100,0.29,0.722,12.284,
+Latency 8 steps,blend,0.5,100,0.49,0.783,24.053,
+Latency 8 steps,blend,0.75,100,0.67,0.825,37.728,
+Latency 8 steps,copilot,1.0,200,0.92,0.93,59.883,
+Latency 8 steps,diffusion,0.02,100,0.64,0.849,30.489,0.02
+Latency 8 steps,diffusion,0.05,100,0.73,0.883,38.837,0.05
+Latency 8 steps,diffusion,0.1,100,0.84,0.926,46.38,0.1
+Latency 8 steps,diffusion,0.2,100,0.86,0.934,52.699,0.2
+Latency 8 steps,lowpass,0.2,100,0.1,0.441,20.314,
+Latency 8 steps,lowpass,0.4,100,0.21,0.596,15.763,
+Latency 8 steps,lowpass,0.6,100,0.24,0.682,9.477,
+Latency 8 steps,operator,0.0,200,0.23,0.684,0.0,
+No error,adaptive,0.5,200,0.875,0.949,19.554,0.006
+No error,adaptive,1.0,200,0.89,0.947,20.146,0.019
+No error,adaptive,2.0,200,0.88,0.933,21.632,0.051
+No error,blend,0.25,100,0.81,0.928,7.578,
+No error,blend,0.5,100,0.86,0.94,14.794,
+No error,blend,0.75,100,0.87,0.898,20.442,
+No error,copilot,1.0,200,0.9,0.94,25.619,
+No error,diffusion,0.02,100,0.92,0.969,16.793,0.02
+No error,diffusion,0.05,100,0.86,0.949,19.711,0.05
+No error,diffusion,0.1,100,0.87,0.933,21.072,0.1
+No error,diffusion,0.2,100,0.9,0.934,22.818,0.2
+No error,lowpass,0.2,100,0.36,0.761,18.05,
+No error,lowpass,0.4,100,0.7,0.922,10.881,
+No error,lowpass,0.6,100,0.69,0.916,6.359,
+No error,operator,0.0,200,0.715,0.924,0.0,
+Tremor 40 px,adaptive,0.5,200,0.86,0.934,21.61,0.039
+Tremor 40 px,adaptive,1.0,200,0.89,0.947,22.374,0.091
+Tremor 40 px,adaptive,2.0,200,0.925,0.936,23.382,0.196
+Tremor 40 px,blend,0.25,100,0.21,0.795,38.834,
+Tremor 40 px,blend,0.5,100,0.51,0.832,31.529,
+Tremor 40 px,blend,0.75,100,0.81,0.92,25.723,
+Tremor 40 px,copilot,1.0,200,0.885,0.932,24.97,
+Tremor 40 px,diffusion,0.02,100,0.84,0.936,19.15,0.02
+Tremor 40 px,diffusion,0.05,100,0.92,0.943,20.104,0.05
+Tremor 40 px,diffusion,0.1,100,0.93,0.96,21.37,0.1
+Tremor 40 px,diffusion,0.2,100,0.89,0.941,22.671,0.2
+Tremor 40 px,lowpass,0.2,100,0.16,0.669,26.48,
+Tremor 40 px,lowpass,0.4,100,0.16,0.711,27.964,
+Tremor 40 px,lowpass,0.6,100,0.15,0.737,33.213,
+Tremor 40 px,operator,0.0,200,0.075,0.7,50.008,

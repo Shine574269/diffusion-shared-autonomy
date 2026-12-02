@@ -1,0 +1,78 @@
+# When does the copilot listen? Error structure and intent fidelity in diffusion-based shared autonomy
+
+Code and results for a study of partial-diffusion shared autonomy (Yoneda et al., RSS 2023). A teleoperator's
+command chunk is noised to a level γ and denoised by a pretrained Diffusion Policy (Chi et al., RSS 2023). The
+study asks how the right amount of assistance depends on the *structure* of the operator's error, and how much of
+the operator's intent survives.
+
+- **Tasks.** Push-T (planar pushing), robomimic Can (3-D pick-and-place) and multimodal BlockPush. In BlockPush the
+  copilot does not know which of four valid ways of solving the task the operator wants.
+- **Operator errors.** Tremor (zero-mean jitter), constant bias and latency. They are injected into a simulated
+  operator; a mouse-teleoperation app is provided for real people.
+- **Adaptive copilot.** Splits the operator–copilot residual into a persistent part, which is estimated and
+  subtracted, and a high-frequency part, which sets the diffusion level. A latency-aware variant also estimates the
+  operator's delay.
+
+![Success vs intent deviation on Push-T](figures/fig_pareto.png)
+
+## Status
+
+The paper is in preparation. The simulation results are in `results/`. Ablations, BlockPush and the
+human study are in progress.
+
+## Setup
+
+The scripts run inside a checkout of the original Diffusion Policy code and use its public checkpoints.
+
+```bash
+git clone https://github.com/real-stanford/diffusion_policy
+git clone https://github.com/Shine574269/diffusion-shared-autonomy
+cp -r diffusion-shared-autonomy/dp_robust diffusion_policy/
+cd diffusion_policy
+git apply dp_robust/matplotlib_compat.patch          # matplotlib >= 3.9
+pip install "diffusers==0.11.1" "huggingface_hub==0.25.2" "gym==0.26.2" "pymunk>=6.4,<7" pygame \
+    "zarr<3" einops dill "hydra-core==1.3.2" shapely scikit-image pandas matplotlib scipy
+# BlockPush additionally: pybullet absl-py six; robomimic Can: robosuite (cheng-chi fork), robomimic 0.2.0, free-mujoco-py
+```
+
+Checkpoints come from the [Diffusion Policy experiment data](https://diffusion-policy.cs.columbia.edu/data/experiments/low_dim/):
+
+| Task | Copilot | Operator |
+| --- | --- | --- |
+| Push-T | `pusht/diffusion_policy_cnn` | `pusht/diffusion_policy_transformer` |
+| Can | `can_ph/diffusion_policy_transformer/train_0` | `.../train_1` |
+| BlockPush | `block_pushing/diffusion_policy_transformer/train_0` | scripted oracle |
+
+`dp_robust/export_portable.py` converts a training checkpoint into a small, portable file.
+
+## Main scripts (`dp_robust/`)
+
+| Script | What it does |
+| --- | --- |
+| `shared_autonomy.py` | Push-T rollouts. Modes: partial diffusion, low-pass, blending, adaptive (ablation variants `--variant full / nobias / biasonly / lag`) |
+| `shared_autonomy_rm.py`, `robomimic_env.py` | The same on robomimic Can |
+| `blockpush_sa.py` | Multimodal BlockPush. The scripted operator is told one of four solution orders; reports success and *intent success* |
+| `run_sweeps.py` | Parallel sweeps (`--plan main / control / round3 / round4 / blockpush`) |
+| `toy_theory.py` | Linear-Gaussian (Wiener-filter) account of partial diffusion, checked on the real copilot |
+| `analyze_round3.py`, `analyze_round4.py`, `analyze_can.py` | Tables and figures |
+| `teleop_pusht_sa.py` | Mouse teleoperation app for the human study. Async copilot, DDIM sampling for real time, full logging |
+| `analyze_study.py`, `analyze_human_error.py` | Study summary. Measures a real operator's tremor, bias and lag against the copilot |
+
+Example:
+
+```bash
+python dp_robust/shared_autonomy.py --copilot-ckpt copilot_cnn.pt --operator-ckpt operator_transformer.pt \
+    --mode adaptive --settings n,t20,b80,l4 --gamma 2 --n-seeds 100 --future-obs self --out results/adaptive.csv
+```
+
+## Human study
+
+`human_study/` holds the Windows launchers. The study protocol is in `human_study/README_zh.md` (Chinese). The
+launchers expect the layout of the packaged bundle (`diffusion_policy/` and `dp_robust/` side by side, with models
+in `dp_robust/models/`).
+
+## Acknowledgements
+
+This work builds on [Diffusion Policy](https://github.com/real-stanford/diffusion_policy) (MIT License) and uses its
+environments and pretrained checkpoints. Its partial-diffusion assistance follows Yoneda et al., *To the Noise and
+Back: Diffusion for Shared Autonomy*, RSS 2023.
