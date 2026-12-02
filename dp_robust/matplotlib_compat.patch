@@ -1,0 +1,27 @@
+From ecc4f2dffeaa287ed7f3fe0cf601f7ea13bf7b99 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 19:24:17 +0000
+Subject: [PATCH] Compat: matplotlib>=3.9 removed cm.get_cmap
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01UCmmacoELEBvT8dwjEXyhd
+---
+ diffusion_policy/env/pusht/pymunk_keypoint_manager.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/diffusion_policy/env/pusht/pymunk_keypoint_manager.py b/diffusion_policy/env/pusht/pymunk_keypoint_manager.py
+index 2fd5530..952d3af 100644
+--- a/diffusion_policy/env/pusht/pymunk_keypoint_manager.py
++++ b/diffusion_policy/env/pusht/pymunk_keypoint_manager.py
+@@ -34,7 +34,7 @@ class PymunkKeypointManager:
+             "<attribute_name>": (N,2) floats in object local coordinate
+         """
+         if color_map is None:
+-            cmap = cm.get_cmap('tab10')
++            cmap = cm.get_cmap('tab10') if hasattr(cm, 'get_cmap') else __import__('matplotlib').colormaps['tab10']
+             color_map = dict()
+             for i, key in enumerate(local_keypoint_map.keys()):
+                 color_map[key] = (np.array(cmap.colors[i]) * 255).astype(np.uint8)
+-- 
+2.43.0
+

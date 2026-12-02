@@ -1,0 +1,6 @@
+*.ckpt
+*.pt
+__pycache__/
+study_data/
+study_summary/
+*.zip
