@@ -29,7 +29,7 @@ git clone https://github.com/real-stanford/diffusion_policy
 git clone https://github.com/Shine574269/diffusion-shared-autonomy
 cp -r diffusion-shared-autonomy/dp_robust diffusion_policy/
 cd diffusion_policy
-git apply dp_robust/matplotlib_compat.patch          # matplotlib >= 3.9
+# (matplotlib >= 3.9 is handled by a shim in eval_robust.py; matplotlib_compat.patch is kept for reference)
 pip install "diffusers==0.11.1" "huggingface_hub==0.25.2" "gym==0.26.2" "pymunk>=6.4,<7" pygame \
     "zarr<3" einops dill "hydra-core==1.3.2" shapely scikit-image pandas matplotlib scipy
 # BlockPush additionally: pybullet absl-py six; robomimic Can: robosuite (cheng-chi fork), robomimic 0.2.0, free-mujoco-py
