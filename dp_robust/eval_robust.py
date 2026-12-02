@@ -25,6 +25,11 @@ import time
 
 import dill
 import hydra
+import matplotlib
+import matplotlib.cm
+if not hasattr(matplotlib.cm, "get_cmap"):   # removed in matplotlib 3.9; used by the Push-T keypoint manager
+    matplotlib.cm.get_cmap = lambda name=None, lut=None: matplotlib.colormaps[name] if lut is None \
+        else matplotlib.colormaps[name].resampled(lut)
 import numpy as np
 import pandas as pd
 import torch
