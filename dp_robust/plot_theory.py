@@ -31,7 +31,7 @@ for e in ("tremor", "bias"):
     q = r[r.error == e]
     ax[1].plot(q.sigma_k, q.retained * 100, color=C[e], marker="o", ms=5, lw=1.8, label=f"{e}: copilot")
     ax[1].plot(q.sigma_k, q.wiener_local * 100, color=C[e], ls="--", lw=1.4, label=f"{e}: Wiener prediction")
-ax[1].set_xscale("log"); ax[1].set_xlabel(r"Noise level $\sigma_k$ (normalised action units)")
+ax[1].set_xscale("log"); ax[1].set_xlabel(r"Noise level $s_k=\sqrt{(1-\bar\alpha_k)/\bar\alpha_k}$ (normalised action units)")
 ax[1].set_ylabel("Error retained after denoising (%)"); ax[1].set_ylim(0, 100)
 ax[1].set_title("(b) Partial diffusion as a Wiener filter", loc="left", fontweight="bold", color=TEXT)
 ax[1].legend(frameon=False, fontsize=8, loc="upper right")
