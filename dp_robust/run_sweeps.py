@@ -73,8 +73,24 @@ ROUND5 = {
     "r5_seldb_04": SELF + ["--mode", "select_debias", "--settings", "n,t40,b80,l8", "--gamma", "0.4",
                            "--k-samples", "4", "--n-seeds", "50"],
 }
+# round 6: drifting bias on Push-T (direction turns once per 300 or 60 steps; 100 episodes) and the number of
+# candidates K for intent selection on BlockPush (gamma = 0.4, tremor 10 mm, 50 episodes)
+DRIFT = ["--settings", "b40,b80"]
+ROUND6 = {
+    "r6_slow_diff": SELF + DRIFT + ["--drift-period", "300", "--mode", "diffusion", "--gamma", "0.1,0.2", "--n-seeds", "100"],
+    "r6_slow_ad":   SELF + DRIFT + ["--drift-period", "300", "--mode", "adaptive", "--gamma", "2", "--n-seeds", "100"],
+    "r6_fast_diff": SELF + DRIFT + ["--drift-period", "60", "--mode", "diffusion", "--gamma", "0.1,0.2", "--n-seeds", "100"],
+    "r6_fast_ad":   SELF + DRIFT + ["--drift-period", "60", "--mode", "adaptive", "--gamma", "2", "--n-seeds", "100"],
+    "r6_seldb":     SELF + DRIFT + ["--drift-period", "300", "--mode", "select_debias", "--gamma", "0.2", "--k-samples", "4",
+                                    "--n-seeds", "50"],
+    "bp_k2":  ["--mode", "select", "--settings", "t10", "--gamma", "0.4", "--k-samples", "2"],
+    "bp_k4":  ["--mode", "select", "--settings", "t10", "--gamma", "0.4", "--k-samples", "4"],
+    "bp_k16": ["--mode", "select", "--settings", "t10", "--gamma", "0.4", "--k-samples", "16"],
+    "bp_k8t": ["--mode", "select", "--settings", "t10", "--gamma", "0.4", "--k-samples", "8"],
+    "bp_k1t": ["--mode", "diffusion", "--settings", "t10", "--gamma", "0.4"],
+}
 PLANS = {"main": SWEEPS, "control": CONTROL, "round3": ROUND3, "round4": ROUND4, "blockpush": BLOCKPUSH,
-         "round5": ROUND5}
+         "round5": ROUND5, "round6": ROUND6}
 
 
 def main():

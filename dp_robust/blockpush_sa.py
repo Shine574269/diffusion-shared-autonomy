@@ -121,6 +121,7 @@ def run_condition(copilot, seeds, tremor=0.0, gamma=0.0, mode="diffusion", max_s
     done = np.zeros(B, bool)
     dev = [[] for _ in eps]; geff = [[] for _ in eps]
     st = {}
+    plan_ms = []
     for step in range(max_steps):
         if done.all():
             break
@@ -130,6 +131,7 @@ def run_condition(copilot, seeds, tremor=0.0, gamma=0.0, mode="diffusion", max_s
             cmd_hist[b].append(cmd_now[b])
         chunk = np.stack([np.stack(ch[-(start + 1):] + [ch[-1]] * (T - start - 1)) for ch in cmd_hist]).astype(np.float32)
         obs = torch.from_numpy(np.stack([np.stack(h[-To:]) for h in hist]))
+        t_plan = time.perf_counter()
         if mode == "operator" or gamma == 0 and mode == "diffusion":
             ex = chunk; g = np.zeros(B)
         elif mode == "diffusion":
@@ -147,6 +149,9 @@ def run_condition(copilot, seeds, tremor=0.0, gamma=0.0, mode="diffusion", max_s
             ex = a_t.numpy()
         else:
             raise ValueError(mode)
+        if torch.cuda.is_available():
+            torch.cuda.synchronize()
+        plan_ms.append((time.perf_counter() - t_plan) * 1000 / B)
         for b, e in enumerate(eps):
             if done[b]:
                 continue
@@ -162,7 +167,8 @@ def run_condition(copilot, seeds, tremor=0.0, gamma=0.0, mode="diffusion", max_s
         rows.append({"seed": s, "order": orders[b], "mode": mode, "variant": variant if mode == "adaptive" else "",
                      "tremor_mm": tremor * 1000, "gamma": gamma, **e.outcome(),
                      "dev_mm": np.mean(dev[b]) if dev[b] else np.nan,
-                     "gamma_eff": np.mean(geff[b]) if geff[b] else np.nan})
+                     "gamma_eff": np.mean(geff[b]) if geff[b] else np.nan, "k_samples": k_samples,
+                     "plan_ms_per_episode": float(np.mean(plan_ms)) if plan_ms else np.nan})
     for e in eps:
         e.env.close()
     return pd.DataFrame(rows)
