@@ -62,7 +62,19 @@ BLOCKPUSH = {
     "bp_blend":    ["--mode", "blend", "--settings", BP_SET, "--gamma", "0.5"],
     "bp_adapt":    ["--mode", "adaptive", "--settings", BP_SET, "--gamma", "1,2"],
 }
-PLANS = {"main": SWEEPS, "control": CONTROL, "round3": ROUND3, "round4": ROUND4, "blockpush": BLOCKPUSH}
+# round 5: intent-anchored selection (best of K partial-diffusion candidates)
+ROUND5 = {
+    "bp_sel_02":  ["--mode", "select", "--settings", BP_SET, "--gamma", "0.2", "--k-samples", "8"],
+    "bp_sel_04":  ["--mode", "select", "--settings", BP_SET, "--gamma", "0.4", "--k-samples", "8"],
+    "bp_sel_06":  ["--mode", "select", "--settings", BP_SET, "--gamma", "0.6", "--k-samples", "8"],
+    "bp_sel_10":  ["--mode", "select", "--settings", BP_SET, "--gamma", "1", "--k-samples", "8"],
+    "r5_seldb_02": SELF + ["--mode", "select_debias", "--settings", "n,t40,b80,l8", "--gamma", "0.2",
+                           "--k-samples", "4", "--n-seeds", "50"],
+    "r5_seldb_04": SELF + ["--mode", "select_debias", "--settings", "n,t40,b80,l8", "--gamma", "0.4",
+                           "--k-samples", "4", "--n-seeds", "50"],
+}
+PLANS = {"main": SWEEPS, "control": CONTROL, "round3": ROUND3, "round4": ROUND4, "blockpush": BLOCKPUSH,
+         "round5": ROUND5}
 
 
 def main():
@@ -100,7 +112,7 @@ def main():
         op_name = "operator_transformer.pt"
         if "--operator-ckpt-name" in extra:
             j = extra.index("--operator-ckpt-name"); op_name = extra[j + 1]; del extra[j:j + 2]
-        if args.plan == "blockpush":
+        if args.plan == "blockpush" or name.startswith("bp_"):
             cmd = [sys.executable, str(here / "blockpush_sa.py"), "--copilot-ckpt", str(ck / "bp_tr0.ckpt"),
                    "--n-seeds", "50", "--out", str(out / f"sweep_{name}.csv"), *extra]
         else:
