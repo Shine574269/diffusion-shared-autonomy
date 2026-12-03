@@ -164,6 +164,43 @@ def _ddpm_step(sched, out, t, traj, generator):
     return mean
 
 
+@torch.no_grad()
+def copilot_select(policy, obs, cmd_chunk, gamma, K, start, H, state, generator=None, future_obs="self",
+                   debias=False, gain=0.2, dims=None):
+    """Intent-anchored partial diffusion (best of K).
+
+    The operator chunk is partially diffused K times with independent noise; among the K denoised candidates
+    the one closest to the operator's command over the executed window [start, start+H) is kept. A larger
+    gamma can then repair the command while the selection keeps the candidate in the operator's mode
+    (e.g. which object it is heading for) instead of a mode the copilot happens to prefer.
+
+    debias: before diffusion, subtract a bias estimate b that integrates the mean residual between the
+            (debiased) command and the selected candidate, b <- b + gain * mean(cmd - b - selected). Partial
+            diffusion keeps most of a bias, so the integrator accumulates what survives until it is removed.
+    returns (actions (B,T,Da) raw, state)
+    """
+    B, T, Da = cmd_chunk.shape
+    dsel = list(range(Da)) if dims is None else list(dims)
+    cmd = cmd_chunk.clone()
+    if debias:
+        b = state.get("b")
+        if b is None:
+            b = np.zeros((B, len(dsel)), dtype=np.float32)
+        cmd[..., dsel] = cmd[..., dsel] - torch.as_tensor(b)[:, None, :]
+    obs_k = obs.repeat_interleave(K, 0)
+    cmd_k = cmd.repeat_interleave(K, 0)
+    cand = copilot_denoise(policy, obs_k, cmd_k, gamma, generator, future_obs).reshape(B, K, T, Da)
+    w = slice(start, start + H)
+    d = ((cand[:, :, w, :] - cmd[:, None, w, :]) ** 2).sum(-1).mean(-1)          # (B,K)
+    best = d.argmin(1)
+    out = cand[torch.arange(B), best]
+    if debias:
+        m = (cmd[:, w][..., dsel] - out[:, w][..., dsel]).mean(1).numpy()
+        state["b"] = b + gain * m
+    state["spread"] = d.std(1).numpy()
+    return out, state
+
+
 VARIANTS = {   # ablations of the adaptive copilot: (subtract bias, adaptive denoise, lag alignment)
     "full": (True, True, False), "nobias": (False, True, False), "biasonly": (True, False, False),
     "lag": (True, True, True),
@@ -264,7 +301,7 @@ def copilot_adaptive(policy, obs, cmd_chunk, c, state, start, H, generator=None,
 # --------------------------------------------------------------------------- rollout
 def run_condition(operator, copilot, seeds, tremor=0.0, bias=0.0, latency=0, gamma=0.0,
                   horizon_exec=8, max_steps=300, cond_id=0, legacy=True, future_obs="hold",
-                  mode="diffusion", variant="full", lam=0.8):
+                  mode="diffusion", variant="full", lam=0.8, k_samples=8):
     """mode: 'diffusion' (partial diffusion at level gamma), 'lowpass' (EMA filter on commands,
     gamma = weight of the newest command), 'blend' (linear arbitration: (1-gamma)*command +
     gamma*copilot's own plan), 'adaptive' (residual-matched noise level, gamma = factor c)."""
@@ -333,6 +370,10 @@ def run_condition(operator, copilot, seeds, tremor=0.0, bias=0.0, latency=0, gam
             exec_chunk = (1 - gamma) * cmd_np + gamma * own
         elif mode == "lowpass":
             exec_chunk = cmd_np
+        elif mode in ("select", "select_debias"):
+            a_t, ad_state = copilot_select(copilot, cur_obs, torch.from_numpy(cmd_np), gamma, k_samples, start,
+                                           horizon_exec, ad_state, gen, future_obs, debias=(mode == "select_debias"))
+            exec_chunk = a_t.numpy(); g_now[:] = gamma
         elif mode == "adaptive":
             a_t, g_now, ad_state = copilot_adaptive(copilot, cur_obs, torch.from_numpy(cmd_np), gamma, ad_state,
                                                     start, horizon_exec, gen, lam=lam, variant=variant)
@@ -395,7 +436,9 @@ def main():
     ap.add_argument("--inference-steps", type=int, default=None)
     ap.add_argument("--out", default="results/shared_autonomy.csv")
     ap.add_argument("--future-obs", choices=["hold", "self"], default="hold")
-    ap.add_argument("--mode", choices=["diffusion", "lowpass", "blend", "adaptive"], default="diffusion")
+    ap.add_argument("--mode", choices=["diffusion", "lowpass", "blend", "adaptive", "select", "select_debias"],
+                    default="diffusion")
+    ap.add_argument("--k-samples", type=int, default=8, help="candidates for the select modes")
     ap.add_argument("--settings", default=None,
                     help="comma list of error settings instead of the tremor x bias x latency product, "
                          "e.g. n,t10,b40,l4 (n = no error)")
@@ -434,7 +477,8 @@ def main():
     for i, (tr, bi, la, ga) in enumerate(grid):
         t0 = time.time()
         df = run_condition(operator, copilot, seeds, tr, bi, la, ga, args.horizon, args.max_steps, cond_id=i + 1,
-                           future_obs=args.future_obs, mode=args.mode, variant=args.variant, lam=args.lam)
+                           future_obs=args.future_obs, mode=args.mode, variant=args.variant, lam=args.lam,
+                           k_samples=args.k_samples)
         df.insert(1, "operator", args.operator_label)
         frames.append(df)
         pd.concat(frames).to_csv(out, index=False)

@@ -54,7 +54,7 @@ from diffusion_policy.env.block_pushing.block_pushing_multimodal import BlockPus
 from diffusion_policy.env.block_pushing.oracles.multimodal_push_oracle import MultimodalOrientedPushOracle  # noqa
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from eval_robust import load_policy                                  # noqa: E402
-from shared_autonomy import copilot_denoise, copilot_adaptive        # noqa: E402
+from shared_autonomy import copilot_denoise, copilot_adaptive, copilot_select  # noqa: E402
 
 ORDERS = [(("block", "target"), ("block2", "target2")), (("block", "target2"), ("block2", "target")),
           (("block2", "target"), ("block", "target2")), (("block2", "target2"), ("block", "target"))]
@@ -107,7 +107,7 @@ class Episode:
 
 
 def run_condition(copilot, seeds, tremor=0.0, gamma=0.0, mode="diffusion", max_steps=350, cond_id=0,
-                  lam=0.97, variant="full"):
+                  lam=0.97, variant="full", k_samples=8):
     To, T = copilot.n_obs_steps, copilot.horizon
     start = To - 1
     B = len(seeds)
@@ -137,6 +137,10 @@ def run_condition(copilot, seeds, tremor=0.0, gamma=0.0, mode="diffusion", max_s
         elif mode == "blend":
             own = copilot_denoise(copilot, obs, torch.from_numpy(chunk), 1.0, gen).numpy()
             ex = (1 - gamma) * chunk + gamma * own; g = np.full(B, np.nan)
+        elif mode in ("select", "select_debias"):
+            a_t, st = copilot_select(copilot, obs, torch.from_numpy(chunk), gamma, k_samples, start, T - start,
+                                     st, gen, debias=(mode == "select_debias"))
+            ex = a_t.numpy(); g = np.full(B, gamma)
         elif mode == "adaptive":
             a_t, g, st = copilot_adaptive(copilot, obs, torch.from_numpy(chunk), gamma, st, start, T - start, gen,
                                           lam=lam, variant=variant)
@@ -167,10 +171,11 @@ def run_condition(copilot, seeds, tremor=0.0, gamma=0.0, mode="diffusion", max_s
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--copilot-ckpt", required=True)
-    ap.add_argument("--mode", default="diffusion", choices=["operator", "diffusion", "blend", "adaptive"])
+    ap.add_argument("--mode", default="diffusion", choices=["operator", "diffusion", "blend", "adaptive", "select", "select_debias"])
     ap.add_argument("--settings", default="n", help="n | t<mm> (tremor std per step on the displacement)")
     ap.add_argument("--gamma", default="0")
     ap.add_argument("--variant", default="full")
+    ap.add_argument("--k-samples", type=int, default=8, help="candidates for the select modes")
     ap.add_argument("--lam", type=float, default=0.97, help="EMA weight per replan (replans every step here)")
     ap.add_argument("--n-seeds", type=int, default=50)
     ap.add_argument("--start-seed", type=int, default=200000)
@@ -199,7 +204,7 @@ def main():
         t0 = time.time(); parts = []
         for c0 in range(0, len(seeds), a.batch):
             parts.append(run_condition(cop, seeds[c0:c0 + a.batch], tr, g, a.mode, a.max_steps, cond_id=i + 1,
-                                       lam=a.lam, variant=a.variant))
+                                       lam=a.lam, variant=a.variant, k_samples=a.k_samples))
         df = pd.concat(parts); frames.append(df)
         pd.concat(frames).to_csv(out, index=False)
         print(f"[{i+1}/{len(grid)}] {a.mode} tremor={tr*1000:g}mm knob={g:g} success={df.success.mean():.2f} "
