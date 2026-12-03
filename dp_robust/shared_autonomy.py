@@ -301,7 +301,7 @@ def copilot_adaptive(policy, obs, cmd_chunk, c, state, start, H, generator=None,
 # --------------------------------------------------------------------------- rollout
 def run_condition(operator, copilot, seeds, tremor=0.0, bias=0.0, latency=0, gamma=0.0,
                   horizon_exec=8, max_steps=300, cond_id=0, legacy=True, future_obs="hold",
-                  mode="diffusion", variant="full", lam=0.8, k_samples=8):
+                  mode="diffusion", variant="full", lam=0.8, k_samples=8, drift_period=0):
     """mode: 'diffusion' (partial diffusion at level gamma), 'lowpass' (EMA filter on commands,
     gamma = weight of the newest command), 'blend' (linear arbitration: (1-gamma)*command +
     gamma*copilot's own plan), 'adaptive' (residual-matched noise level, gamma = factor c)."""
@@ -315,9 +315,10 @@ def run_condition(operator, copilot, seeds, tremor=0.0, bias=0.0, latency=0, gam
     rngs = [np.random.default_rng([int(s), int(cond_id)]) for s in seeds]
     gen = torch.Generator().manual_seed(int(cond_id) * 7919 + int(seeds[0]))
     torch.manual_seed(int(cond_id) * 104729 + int(seeds[0]))   # operator's own sampling noise (global RNG)
-    bias_vec = []
+    bias_vec, bias_th = [], []
     for r in rngs:
         th = r.uniform(0, 2 * np.pi)
+        bias_th.append(th)
         bias_vec.append(bias * np.array([np.cos(th), np.sin(th)]))
     hist = []
     for env, s in zip(envs, seeds):
@@ -357,6 +358,9 @@ def run_condition(operator, copilot, seeds, tremor=0.0, bias=0.0, latency=0, gam
         assert operator.n_obs_steps == To, "operator and copilot must share n_obs_steps"
         cmd_np = intent_np.copy()
         for b in range(B):
+            if drift_period > 0:      # drifting bias: its direction turns once per drift_period control steps
+                th = bias_th[b] + 2 * np.pi * step / drift_period
+                bias_vec[b] = bias * np.array([np.cos(th), np.sin(th)])
             cmd_np[b] += bias_vec[b]
             if tremor > 0:
                 cmd_np[b] += rngs[b].normal(0, tremor, size=cmd_np[b].shape)
@@ -407,6 +411,7 @@ def run_condition(operator, copilot, seeds, tremor=0.0, bias=0.0, latency=0, gam
 
     return pd.DataFrame({
         "seed": seeds, "mode": mode, "variant": variant if mode == "adaptive" else "", "lam": lam,
+        "drift_period": drift_period,
         "lag_est": [np.mean(x) if x else np.nan for x in lags], "tremor": tremor, "bias": bias, "latency": latency, "gamma": gamma,
         "gamma_eff": [np.mean(x) if x else np.nan for x in geff],
         "action_horizon": horizon_exec, "future_obs": future_obs, "max_reward": max_reward, "success": success,
@@ -439,6 +444,8 @@ def main():
     ap.add_argument("--mode", choices=["diffusion", "lowpass", "blend", "adaptive", "select", "select_debias"],
                     default="diffusion")
     ap.add_argument("--k-samples", type=int, default=8, help="candidates for the select modes")
+    ap.add_argument("--drift-period", type=int, default=0,
+                    help="if > 0, the bias direction rotates once per this many control steps (drifting bias)")
     ap.add_argument("--settings", default=None,
                     help="comma list of error settings instead of the tremor x bias x latency product, "
                          "e.g. n,t10,b40,l4 (n = no error)")
@@ -478,7 +485,7 @@ def main():
         t0 = time.time()
         df = run_condition(operator, copilot, seeds, tr, bi, la, ga, args.horizon, args.max_steps, cond_id=i + 1,
                            future_obs=args.future_obs, mode=args.mode, variant=args.variant, lam=args.lam,
-                           k_samples=args.k_samples)
+                           k_samples=args.k_samples, drift_period=args.drift_period)
         df.insert(1, "operator", args.operator_label)
         frames.append(df)
         pd.concat(frames).to_csv(out, index=False)

@@ -21,6 +21,7 @@ The paper is in preparation. All simulation results are in `results/`; the human
 
 - `results/round3_*`, `results/can_*`: one parameter per method across all error settings (Push-T, Can).
 - `results/round4/`: ablations of the adaptive copilot, the latency-aware variant, and the per-setting oracle.
+- `results/round6/`: drifting bias (the adaptive copilot's bias estimate fails when the offset turns; fixed gamma does not) and the number of candidates K for intent selection, with compute time.
 - `results/theory/`: the linear-Gaussian (Wiener-filter) check on the real copilot.
 - `results/blockpush/`, `results/round5/`: goal ambiguity. Plain partial diffusion at its best ratio (gamma = 0.2) succeeds in 93% of
   episodes but only 43% are done the way the operator intended; intent-anchored selection (best of K = 8) reaches 98% / 48%.
