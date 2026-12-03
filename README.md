@@ -17,8 +17,15 @@ the operator's intent survives.
 
 ## Status
 
-The paper is in preparation. The simulation results are in `results/`. Ablations, BlockPush and the
-human study are in progress.
+The paper is in preparation. All simulation results are in `results/`; the human study is in preparation.
+
+- `results/round3_*`, `results/can_*`: one parameter per method across all error settings (Push-T, Can).
+- `results/round4/`: ablations of the adaptive copilot, the latency-aware variant, and the per-setting oracle.
+- `results/theory/`: the linear-Gaussian (Wiener-filter) check on the real copilot.
+- `results/blockpush/`: goal ambiguity. With the best fixed ratio (gamma = 0.2), the task succeeds in 93% of
+  episodes, but only 43% are done the way the operator intended.
+
+![BlockPush: success vs intent](figures/fig_blockpush.png)
 
 ## Setup
 
