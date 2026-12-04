@@ -1,0 +1,4 @@
+method,episodes,runs,success,intent,first_block,dev_mm,intent_run_min,intent_run_max,intent_run_sd,success_run_min,success_run_max
+diff_0.2,600,4,0.928,0.395,0.597,29.198,0.36,0.433,0.037,0.92,0.94
+diff_0.4,650,5,0.94,0.28,0.528,30.478,0.253,0.307,0.022,0.9,0.967
+select_0.4,650,5,0.975,0.445,0.742,29.658,0.32,0.48,0.066,0.967,0.98

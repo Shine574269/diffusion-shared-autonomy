@@ -226,6 +226,7 @@ def main():
     ap.add_argument("--lam", type=float, default=0.97, help="EMA weight per replan (replans every step here)")
     ap.add_argument("--n-seeds", type=int, default=50)
     ap.add_argument("--start-seed", type=int, default=200000)
+    ap.add_argument("--stream", type=int, default=0, help="offsets the noise/sampler stream (cond_id) for repeat runs")
     ap.add_argument("--batch", type=int, default=25)
     ap.add_argument("--max-steps", type=int, default=350)
     ap.add_argument("--out", required=True)
@@ -250,7 +251,7 @@ def main():
             continue
         t0 = time.time(); parts = []
         for c0 in range(0, len(seeds), a.batch):
-            parts.append(run_condition(cop, seeds[c0:c0 + a.batch], tr, g, a.mode, a.max_steps, cond_id=i + 1,
+            parts.append(run_condition(cop, seeds[c0:c0 + a.batch], tr, g, a.mode, a.max_steps, cond_id=i + 1 + 1000 * a.stream,
                                        lam=a.lam, variant=a.variant, k_samples=a.k_samples))
         df = pd.concat(parts); frames.append(df)
         pd.concat(frames).to_csv(out, index=False)
