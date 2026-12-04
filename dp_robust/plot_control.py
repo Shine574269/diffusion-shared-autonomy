@@ -60,7 +60,7 @@ for c in range(3):
     axes[1, c].set_ylim(0, 80)
 h, l = axes[0, 0].get_legend_handles_labels()
 fig.legend(h, l, loc="lower center", ncol=3, frameon=False, fontsize=8.5, bbox_to_anchor=(0.5, -0.04))
-fig.text(0.01, 1.0, "Control experiment: what sets the γ-fidelity trade-off?", fontsize=12, fontweight="bold", color=TEXT)
+# fig.text(0.01, 1.0, "Control experiment: what sets the γ-fidelity trade-off?", fontsize=12, fontweight="bold", color=TEXT)
 fig.tight_layout(rect=(0, 0.04, 1, 0.97))
 fig.savefig(out, bbox_inches="tight", facecolor="white")
 pd.DataFrame(rows, columns=["condition", "operator", "future_obs", "gamma", "n", "success", "ci_lo", "ci_hi",

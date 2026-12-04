@@ -100,8 +100,15 @@ ROUND7 = {
     "bp_gs10_t10": GS + ["--settings", "t10", "--gamma", "1"],
     "bp_gs10_t20": GS + ["--settings", "t20", "--gamma", "1"],
 }
+# round 8: repeat runs of the key BlockPush comparison (review 2 found run-to-run variance in intent success).
+# Three new streams: new episode seeds (start seed) and new noise / sampler streams; 50 episodes per cell each.
+ROUND8 = {}
+for _s, _st in ((1, 210000), (2, 220000), (3, 230000)):
+    _r = ["--settings", BP_SET, "--start-seed", str(_st), "--stream", str(_s)]
+    ROUND8[f"bp_r8_sel_s{_s}"] = ["--mode", "select", "--gamma", "0.4", "--k-samples", "8", *_r]
+    ROUND8[f"bp_r8_diff_s{_s}"] = ["--mode", "diffusion", "--gamma", "0.2,0.4", *_r]
 PLANS = {"main": SWEEPS, "control": CONTROL, "round3": ROUND3, "round4": ROUND4, "blockpush": BLOCKPUSH,
-         "round5": ROUND5, "round6": ROUND6, "round7": ROUND7}
+         "round5": ROUND5, "round6": ROUND6, "round7": ROUND7, "round8": ROUND8}
 
 
 def main():

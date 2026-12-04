@@ -1,0 +1,5 @@
+vs,metric,pairs,diff,ci_lo,ci_hi
+diff_0.4,success,650,0.035,0.015,0.057
+diff_0.4,intent_success,650,0.165,0.114,0.22
+diff_0.2,success,600,0.047,0.023,0.07
+diff_0.2,intent_success,600,0.06,0.007,0.112
