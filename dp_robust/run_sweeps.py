@@ -89,8 +89,19 @@ ROUND6 = {
     "bp_k8t": ["--mode", "select", "--settings", "t10", "--gamma", "0.4", "--k-samples", "8"],
     "bp_k1t": ["--mode", "diffusion", "--settings", "t10", "--gamma", "0.4"],
 }
+# round 7: goal inference on BlockPush. The learned copilot is steered towards the goal inferred from the operator's
+# commands (Bayesian belief over the four orders with a goal-conditioned expert as the likelihood model)
+GS = ["--mode", "goalsel", "--k-samples", "8"]
+ROUND7 = {
+    "bp_gs04_n":   GS + ["--settings", "n", "--gamma", "0.4"],
+    "bp_gs04_t5":  GS + ["--settings", "t5", "--gamma", "0.4"],
+    "bp_gs04_t10": GS + ["--settings", "t10", "--gamma", "0.4"],
+    "bp_gs04_t20": GS + ["--settings", "t20", "--gamma", "0.4"],
+    "bp_gs10_t10": GS + ["--settings", "t10", "--gamma", "1"],
+    "bp_gs10_t20": GS + ["--settings", "t20", "--gamma", "1"],
+}
 PLANS = {"main": SWEEPS, "control": CONTROL, "round3": ROUND3, "round4": ROUND4, "blockpush": BLOCKPUSH,
-         "round5": ROUND5, "round6": ROUND6}
+         "round5": ROUND5, "round6": ROUND6, "round7": ROUND7}
 
 
 def main():
