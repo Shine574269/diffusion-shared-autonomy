@@ -82,6 +82,20 @@ class Episode:
     def obs(self):
         return spaces.flatten(self.env.observation_space, self.state).astype(np.float32)
 
+    def expert_actions(self):
+        """What the scripted pusher would command now for each of the four orders (goal-conditioned expert)."""
+        if not hasattr(self, "experts"):
+            self.experts = []
+            for j in range(4):
+                o = MultimodalOrientedPushOracle(self.env)
+                o._choose_goal_order = (lambda jj=j: ORDERS[jj])
+                self.experts.append(o)
+            self.expert_first = True
+        acts = np.stack([np.asarray(o._action(_TS(self.state, self.expert_first), None).action, dtype=np.float64)
+                         for o in self.experts])
+        self.expert_first = False
+        return acts
+
     def intent(self):
         a = self.oracle._action(_TS(self.state, self.first), None).action
         self.first = False
@@ -107,7 +121,7 @@ class Episode:
 
 
 def run_condition(copilot, seeds, tremor=0.0, gamma=0.0, mode="diffusion", max_steps=350, cond_id=0,
-                  lam=0.97, variant="full", k_samples=8):
+                  lam=0.97, variant="full", k_samples=8, goal_sigma=0.01, goal_decay=0.95, goal_tau=0.6):
     To, T = copilot.n_obs_steps, copilot.horizon
     start = To - 1
     B = len(seeds)
@@ -122,6 +136,7 @@ def run_condition(copilot, seeds, tremor=0.0, gamma=0.0, mode="diffusion", max_s
     dev = [[] for _ in eps]; geff = [[] for _ in eps]
     st = {}
     plan_ms = []
+    logits = np.zeros((B, 4)); goal_ok = [[] for _ in eps]; assist = [[] for _ in eps]
     for step in range(max_steps):
         if done.all():
             break
@@ -132,7 +147,31 @@ def run_condition(copilot, seeds, tremor=0.0, gamma=0.0, mode="diffusion", max_s
         chunk = np.stack([np.stack(ch[-(start + 1):] + [ch[-1]] * (T - start - 1)) for ch in cmd_hist]).astype(np.float32)
         obs = torch.from_numpy(np.stack([np.stack(h[-To:]) for h in hist]))
         t_plan = time.perf_counter()
-        if mode == "operator" or gamma == 0 and mode == "diffusion":
+        if mode in ("goalinf", "goalsel"):
+            # Bayesian goal inference over the four orders with a goal-conditioned expert (privileged upper
+            # bound): log-belief_g <- decay * log-belief_g - |cmd - expert_g|^2 / (2 sigma^2); act with the
+            # expert of the most likely goal once its posterior exceeds gamma, else pass the command through.
+            ex = chunk.copy(); g = np.full(B, gamma)
+            for b, e in enumerate(eps):
+                if done[b]:
+                    continue
+                A = e.expert_actions()
+                logits[b] = goal_decay * logits[b] - ((A - cmd_now[b]) ** 2).sum(1) / (2 * goal_sigma ** 2)
+                p_ = np.exp(logits[b] - logits[b].max()); p_ /= p_.sum()
+                jb = int(p_.argmax())
+                goal_ok[b].append(jb == orders[b])
+                conf = p_[jb] > (gamma if mode == "goalinf" else goal_tau)
+                if conf:
+                    ex[b, start:] = A[jb]; assist[b].append(1.0)
+                else:
+                    assist[b].append(0.0)
+            if mode == "goalsel":
+                # the learned copilot executes: partial diffusion of the goal-anchored chunk (expert action of the
+                # inferred goal when confident, otherwise the operator's command), keeping the nearest of K
+                a_t, st = copilot_select(copilot, obs, torch.from_numpy(ex.astype(np.float32)), gamma, k_samples,
+                                         start, T - start, st, gen)
+                ex = a_t.numpy()
+        elif mode == "operator" or gamma == 0 and mode == "diffusion":
             ex = chunk; g = np.zeros(B)
         elif mode == "diffusion":
             ex = copilot_denoise(copilot, obs, torch.from_numpy(chunk), gamma, gen).numpy(); g = np.full(B, gamma)
@@ -168,6 +207,8 @@ def run_condition(copilot, seeds, tremor=0.0, gamma=0.0, mode="diffusion", max_s
                      "tremor_mm": tremor * 1000, "gamma": gamma, **e.outcome(),
                      "dev_mm": np.mean(dev[b]) if dev[b] else np.nan,
                      "gamma_eff": np.mean(geff[b]) if geff[b] else np.nan, "k_samples": k_samples,
+                     "goal_correct": np.mean(goal_ok[b]) if goal_ok[b] else np.nan,
+                     "assist_frac": np.mean(assist[b]) if assist[b] else np.nan,
                      "plan_ms_per_episode": float(np.mean(plan_ms)) if plan_ms else np.nan})
     for e in eps:
         e.env.close()
@@ -177,7 +218,7 @@ def run_condition(copilot, seeds, tremor=0.0, gamma=0.0, mode="diffusion", max_s
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--copilot-ckpt", required=True)
-    ap.add_argument("--mode", default="diffusion", choices=["operator", "diffusion", "blend", "adaptive", "select", "select_debias"])
+    ap.add_argument("--mode", default="diffusion", choices=["operator", "diffusion", "blend", "adaptive", "select", "select_debias", "goalinf", "goalsel"])
     ap.add_argument("--settings", default="n", help="n | t<mm> (tremor std per step on the displacement)")
     ap.add_argument("--gamma", default="0")
     ap.add_argument("--variant", default="full")
